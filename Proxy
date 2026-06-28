@@ -1,0 +1,617 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PROXY Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+        
+        :root {
+            --primary: 234 179 8;
+        }
+        
+        .tail-container {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .logo-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .login-bg {
+            background: linear-gradient(135deg, #0f172a 0%, #1e2937 100%);
+        }
+
+        .card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 52px;
+            height: 28px;
+        }
+        
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #334155;
+            transition: .4s;
+            border-radius: 9999px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider {
+            background-color: rgb(59 130 246);
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+
+        .sidebar-item {
+            transition: all 0.2s cubic-bezier(0.4, 0.0, 0.2, 1);
+        }
+        
+        .sidebar-item:hover {
+            transform: translateX(8px);
+        }
+
+        .panel-enter {
+            animation: panelEnter 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes panelEnter {
+            from {
+                opacity: 0;
+                transform: scale(0.95) translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .key-badge {
+            font-family: monospace;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body class="tail-container bg-slate-950 text-slate-200 min-h-screen overflow-hidden">
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen" class="login-bg min-h-screen flex items-center justify-center p-6">
+        <div class="w-full max-w-md">
+            <!-- Logo -->
+            <div class="flex flex-col items-center mb-10">
+                <div class="w-20 h-20 bg-blue-600 rounded-2xl flex items-center justify-center shadow-xl shadow-blue-500/30 mb-4">
+                    <i class="fa-solid fa-shield-halved text-4xl text-white"></i>
+                </div>
+                <h1 class="logo-font text-5xl font-semibold tracking-tighter text-white">PROXY</h1>
+                <p class="text-blue-400 text-sm tracking-[3px] mt-1">PANEL</p>
+            </div>
+
+            <div class="bg-slate-900/70 backdrop-blur-xl rounded-3xl p-8 shadow-2xl border border-slate-700">
+                <h2 class="text-2xl font-semibold mb-2 text-center">Autenticação</h2>
+                <p class="text-slate-400 text-center text-sm mb-8">Insira sua chave de acesso</p>
+                
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-400 mb-2">CHAVE DE ACESSO</label>
+                        <div class="relative">
+                            <input 
+                                id="key-input"
+                                type="text" 
+                                placeholder="PROXY-XXXX-XXXX-XXXX"
+                                class="w-full bg-slate-800 border border-slate-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 rounded-2xl px-5 py-4 text-lg font-mono outline-none transition-all"
+                                maxlength="24">
+                            <div class="absolute right-5 top-1/2 -translate-y-1/2 text-slate-500">
+                                <i class="fa-solid fa-key"></i>
+                            </div>
+                        </div>
+                        <p id="key-hint" class="text-xs text-slate-500 mt-2">Deve começar com <span class="font-mono text-blue-400">PROXY-</span></p>
+                    </div>
+
+                    <button 
+                        onclick="validateKey()"
+                        id="login-btn"
+                        class="w-full bg-blue-600 hover:bg-blue-500 active:scale-95 transition-all font-semibold py-4 rounded-2xl text-lg shadow-lg shadow-blue-500/40 flex items-center justify-center gap-3">
+                        <span>ENTRAR NO PAINEL</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+
+                    <div id="error-message" class="hidden text-red-400 text-sm text-center py-2"></div>
+                </div>
+            </div>
+
+            <div class="text-center mt-8 text-xs text-slate-500">
+                Versão Demo • criado por jnz
+            </div>
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="hidden min-h-screen flex flex-col">
+        <!-- TOP BAR -->
+        <header class="bg-slate-900 border-b border-slate-700 h-16 flex items-center px-6 z-50">
+            <div class="flex items-center justify-between w-full">
+                <!-- Left side -->
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleSidebar()" 
+                            class="lg:hidden w-10 h-10 flex items-center justify-center text-slate-400 hover:text-white transition-colors">
+                        <i class="fa-solid fa-bars text-2xl"></i>
+                    </button>
+                    
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 bg-blue-600 rounded-xl flex items-center justify-center">
+                            <i class="fa-solid fa-shield-halved text-white"></i>
+                        </div>
+                        <div>
+                            <span class="logo-font font-semibold text-2xl tracking-tighter">PROXY</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Center / Key -->
+                <div class="hidden md:flex items-center gap-3 bg-slate-800 px-5 py-2 rounded-3xl border border-slate-700">
+                    <span class="text-xs uppercase tracking-widest text-slate-400">Chave Ativa</span>
+                    <span id="active-key" class="key-badge text-blue-400 font-medium text-sm"></span>
+                </div>
+
+                <!-- Right side -->
+                <div class="flex items-center gap-6">
+                    <!-- Clock -->
+                    <div id="clock" class="font-mono text-sm tabular-nums text-slate-300 hidden sm:block"></div>
+                    
+                    <!-- User -->
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-cyan-400 rounded-2xl flex items-center justify-center text-white text-xs font-bold">U</div>
+                        <div class="hidden md:block">
+                            <div class="text-sm font-medium">Usuário Demo</div>
+                            <div class="text-xs text-emerald-400">Online</div>
+                        </div>
+                    </div>
+
+                    <button onclick="logout()" 
+                            class="px-4 py-2 text-sm border border-slate-600 hover:border-red-400 hover:text-red-400 rounded-2xl transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span class="hidden sm:inline">Sair</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex flex-1 overflow-hidden">
+            <!-- SIDEBAR -->
+            <div id="sidebar" 
+                 class="w-64 bg-slate-900 border-r border-slate-700 flex flex-col transition-all duration-300 lg:translate-x-0 -translate-x-full fixed lg:static h-[calc(100vh-4rem)] z-50">
+                
+                <div class="p-6 flex-1 overflow-y-auto">
+                    <nav class="space-y-2">
+                        <a href="#" onclick="navigateTo('home')" 
+                           class="sidebar-item flex items-center gap-3 px-4 py-3 text-slate-300 hover:bg-slate-800 rounded-2xl active bg-slate-800">
+                            <i class="fa-solid fa-house w-5"></i>
+                            <span class="font-medium">Dashboard</span>
+                        </a>
+                        
+                        <a href="#" onclick="selectApp()" 
+                           class="sidebar-item flex items-center gap-3 px-4 py-3 text-slate-300 hover:bg-slate-800 rounded-2xl">
+                            <i class="fa-solid fa-mobile-screen-button w-5"></i>
+                            <span class="font-medium">Selecionar App</span>
+                        </a>
+                        
+                        <a href="#" class="sidebar-item flex items-center gap-3 px-4 py-3 text-slate-300 hover:bg-slate-800 rounded-2xl">
+                            <i class="fa-solid fa-chart-line w-5"></i>
+                            <span class="font-medium">Estatísticas</span>
+                        </a>
+                        
+                        <a href="#" class="sidebar-item flex items-center gap-3 px-4 py-3 text-slate-300 hover:bg-slate-800 rounded-2xl">
+                            <i class="fa-solid fa-cog w-5"></i>
+                            <span class="font-medium">Configurações</span>
+                        </a>
+                        
+                        <div class="h-px bg-slate-700 my-6"></div>
+                        
+                        <a href="#" class="sidebar-item flex items-center gap-3 px-4 py-3 text-slate-300 hover:bg-slate-800 rounded-2xl">
+                            <i class="fa-solid fa-question-circle w-5"></i>
+                            <span class="font-medium">Suporte</span>
+                        </a>
+                    </nav>
+                </div>
+                
+                <!-- Sidebar Footer -->
+                <div class="p-6 border-t border-slate-700">
+                    <div onclick="selectApp()" 
+                         class="cursor-pointer flex items-center gap-3 text-xs text-slate-400 hover:text-slate-300">
+                        <div class="w-7 h-7 bg-slate-700 rounded-xl flex items-center justify-center">
+                            <i class="fa-solid fa-folder-open"></i>
+                        </div>
+                        <div>
+                            <div class="font-medium text-slate-300">Aplicativo Selecionado</div>
+                            <div id="selected-app-name" class="font-mono text-[10px]">Nenhum</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MAIN CONTENT -->
+            <div class="flex-1 p-6 overflow-auto bg-slate-950">
+                <div class="max-w-7xl mx-auto">
+                    <!-- Header -->
+                    <div class="flex justify-between items-end mb-8">
+                        <div>
+                            <h1 class="text-4xl font-semibold tracking-tight">Controles</h1>
+                            <p class="text-slate-400">Gerencie suas funções</p>
+                        </div>
+                        
+                        <div class="flex items-center gap-2 text-xs uppercase bg-slate-900 px-5 py-3 rounded-3xl border border-slate-700">
+                            <div class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
+                            <span>Conectado</span>
+                        </div>
+                    </div>
+
+                    <!-- Feature Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        
+                        <!-- Card 1 -->
+                        <div class="card bg-slate-900 border border-slate-700 rounded-3xl p-6 hover:border-blue-500/30 group">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <div class="text-blue-400">
+                                        <i class="fa-solid fa-crosshairs text-3xl"></i>
+                                    </div>
+                                    <h3 class="mt-6 text-xl font-semibold">HS Alto</h3>
+                                    <p class="text-slate-400 text-sm">Headshot preciso</p>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="toggle-hs-alto" onchange="updateStatus(this)">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div class="mt-8 h-2 bg-slate-800 rounded-3xl overflow-hidden">
+                                <div class="h-full w-3/4 bg-gradient-to-r from-blue-500 to-cyan-400 rounded-3xl"></div>
+                            </div>
+                        </div>
+
+                        <!-- Card 2 -->
+                        <div class="card bg-slate-900 border border-slate-700 rounded-3xl p-6 hover:border-blue-500/30 group">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <div class="text-blue-400">
+                                        <i class="fa-solid fa-skull text-3xl"></i>
+                                    </div>
+                                    <h3 class="mt-6 text-xl font-semibold">HS Pescoço</h3>
+                                    <p class="text-slate-400 text-sm">Alvo secundário</p>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="toggle-hs-pescoco" onchange="updateStatus(this)">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Card 3 -->
+                        <div class="card bg-slate-900 border border-slate-700 rounded-3xl p-6 hover:border-blue-500/30 group">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <div class="text-blue-400">
+                                        <i class="fa-solid fa-arrow-turn-up text-3xl"></i>
+                                    </div>
+                                    <h3 class="mt-6 text-xl font-semibold">Back Jump</h3>
+                                    <p class="text-slate-400 text-sm">Movimentação</p>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="toggle-backjump" onchange="updateStatus(this)">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Card 4 -->
+                        <div class="card bg-slate-900 border border-slate-700 rounded-3xl p-6 hover:border-blue-500/30 group">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <div class="text-blue-400">
+                                        <i class="fa-solid fa-bolt text-3xl"></i>
+                                    </div>
+                                    <h3 class="mt-6 text-xl font-semibold">Velocidade</h3>
+                                    <p class="text-slate-400 text-sm">Aceleração</p>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="toggle-velocidade" onchange="updateStatus(this)">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Card 5 -->
+                        <div class="card bg-slate-900 border border-slate-700 rounded-3xl p-6 hover:border-blue-500/30 group">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <div class="text-blue-400">
+                                        <i class="fa-solid fa-eye text-3xl"></i>
+                                    </div>
+                                    <h3 class="mt-6 text-xl font-semibold">ESP</h3>
+                                    <p class="text-slate-400 text-sm">Visualização</p>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="toggle-esp" onchange="updateStatus(this)">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Status Bar -->
+                    <div class="mt-12 bg-slate-900 border border-slate-700 rounded-3xl p-6">
+                        <div class="flex items-center justify-between flex-wrap gap-6">
+                            <div class="flex items-center gap-8">
+                                <div>
+                                    <span class="block text-xs text-slate-400">STATUS</span>
+                                    <span id="global-status" class="text-emerald-400 font-medium">TODAS AS FUNÇÕES DESATIVADAS</span>
+                                </div>
+                            </div>
+                            
+                            <button onclick="toggleAll()" 
+                                    class="px-8 py-3 bg-slate-800 hover:bg-slate-700 rounded-2xl text-sm font-medium transition-colors">
+                                Alternar Todas
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <footer class="bg-slate-900 border-t border-slate-700 h-12 flex items-center px-6 text-xs text-slate-500">
+            <div class="flex-1">
+                Desenvolvido para demonstração
+            </div>
+            <div class="flex items-center gap-6">
+                <a href="#" class="hover:text-slate-300">@jnzscripter</a>
+                <span class="text-slate-600">•</span>
+                <span id="footer-year"></span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Hidden file input -->
+    <input type="file" id="file-input" class="hidden" onchange="handleFileSelect(event)">
+
+    <script>
+        // Tailwind script already loaded
+        
+        function initTailwind() {
+            // Already configured via CDN
+        }
+        
+        let currentKey = "";
+        
+        // Validate key
+        function validateKey() {
+            const input = document.getElementById('key-input');
+            const errorEl = document.getElementById('error-message');
+            const key = input.value.trim().toUpperCase();
+            
+            if (!key.startsWith('PROXY-')) {
+                errorEl.textContent = "A chave deve começar com PROXY-";
+                errorEl.classList.remove('hidden');
+                return;
+            }
+            
+            if (key.length < 10) {
+                errorEl.textContent = "Chave muito curta";
+                errorEl.classList.remove('hidden');
+                return;
+            }
+            
+            // Fake validation
+            errorEl.classList.add('hidden');
+            currentKey = key;
+            
+            // Transition to dashboard
+            const loginScreen = document.getElementById('login-screen');
+            const dashboard = document.getElementById('dashboard');
+            
+            loginScreen.style.transition = 'opacity 0.5s ease';
+            loginScreen.style.opacity = '0';
+            
+            setTimeout(() => {
+                loginScreen.classList.add('hidden');
+                dashboard.classList.remove('hidden');
+                dashboard.classList.add('panel-enter');
+                
+                // Set active key
+                document.getElementById('active-key').textContent = currentKey;
+                
+                // Start clock
+                updateClock();
+                setInterval(updateClock, 1000);
+            }, 500);
+        }
+        
+        // Clock
+        function updateClock() {
+            const clockEl = document.getElementById('clock');
+            const now = new Date();
+            let hours = now.getHours();
+            let minutes = now.getMinutes();
+            let seconds = now.getSeconds();
+            
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12;
+            hours = hours ? hours : 12;
+            
+            const timeStr = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')} ${ampm}`;
+            clockEl.textContent = timeStr;
+        }
+        
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar.classList.contains('-translate-x-full')) {
+                sidebar.classList.remove('-translate-x-full');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+            }
+        }
+        
+        // Fake file select
+        function selectApp() {
+            document.getElementById('file-input').click();
+        }
+        
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('selected-app-name').textContent = file.name.length > 22 
+                    ? file.name.substring(0, 19) + '...' 
+                    : file.name;
+                
+                // Toast
+                showToast(`Arquivo selecionado: ${file.name}`);
+            }
+        }
+        
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.style.position = 'fixed';
+            toast.style.bottom = '20px';
+            toast.style.left = '50%';
+            toast.style.transform = 'translateX(-50%)';
+            toast.style.backgroundColor = '#1e2937';
+            toast.style.color = '#e0f2fe';
+            toast.style.padding = '12px 24px';
+            toast.style.borderRadius = '9999px';
+            toast.style.border = '1px solid rgb(59 130 246)';
+            toast.style.zIndex = '9999';
+            toast.style.whiteSpace = 'nowrap';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.transition = 'all 0.4s';
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(-50%) translateY(20px)';
+                setTimeout(() => toast.remove(), 400);
+            }, 2500);
+        }
+        
+        // Switch handler
+        function updateStatus(el) {
+            // Only visual
+            const activeSwitches = document.querySelectorAll('input[type="checkbox"]:checked').length;
+            const statusEl = document.getElementById('global-status');
+            
+            if (activeSwitches > 0) {
+                statusEl.textContent = `${activeSwitches} FUNÇÃO(ÕES) ATIVADA(S)`;
+                statusEl.className = 'text-amber-400 font-medium';
+            } else {
+                statusEl.textContent = 'TODAS AS FUNÇÕES DESATIVADAS';
+                statusEl.className = 'text-emerald-400 font-medium';
+            }
+        }
+        
+        function toggleAll() {
+            const switches = document.querySelectorAll('input[type="checkbox"]');
+            const allChecked = Array.from(switches).every(s => s.checked);
+            
+            switches.forEach(sw => {
+                sw.checked = !allChecked;
+            });
+            
+            updateStatus();
+        }
+        
+        function navigateTo(page) {
+            // For demo, just close sidebar on mobile
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+            }
+            showToast(`Navegando para ${page}`);
+        }
+        
+        function logout() {
+            if (confirm("Deseja realmente sair?")) {
+                const dashboard = document.getElementById('dashboard');
+                const loginScreen = document.getElementById('login-screen');
+                
+                dashboard.style.opacity = '0';
+                
+                setTimeout(() => {
+                    dashboard.classList.add('hidden');
+                    loginScreen.classList.remove('hidden');
+                    loginScreen.style.opacity = '1';
+                    document.getElementById('key-input').value = '';
+                }, 400);
+            }
+        }
+        
+        // Keyboard support
+        function setupKeyboard() {
+            const keyInput = document.getElementById('key-input');
+            
+            keyInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    validateKey();
+                }
+            });
+        }
+        
+        // Initialize everything
+        function initialize() {
+            initTailwind();
+            setupKeyboard();
+            
+            // Set footer year
+            document.getElementById('footer-year').textContent = new Date().getFullYear();
+            
+            // Demo: auto focus input
+            setTimeout(() => {
+                document.getElementById('key-input').focus();
+            }, 800);
+            
+            // Responsive sidebar click outside
+            document.addEventListener('click', function(e) {
+                const sidebar = document.getElementById('sidebar');
+                if (window.innerWidth < 1024 && 
+                    !sidebar.contains(e.target) && 
+                    !e.target.closest('button[onclick="toggleSidebar()"]')) {
+                    sidebar.classList.add('-translate-x-full');
+                }
+            });
+            
+            console.log('%cPROXY Panel carregado com sucesso! ✅', 'color:#60a5fa; font-family:monospace');
+        }
+        
+        // Start the app
+        window.onload = initialize;
+    </script>
+</body>
+</html>
+```
